@@ -177,6 +177,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="hud" id="tc"><div class="pill" id="wavePill"><span id="waveTxt">Wave 1 of 3</span><div id="waveBar"><i></i></div></div></div>
 <div class="hud" id="tr">
   <button class="rb" id="pause" title="Pause (P)"></button>
+  <button class="rb" id="cam" title="Follow cam: drone / missile / off (C)"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><rect x="1.5" y="4" width="9" height="8" rx="1"/><path d="M10.5 7l4-2.5v7l-4-2.5"/></svg></button>
   <button class="rb" id="gear" title="Settings"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="2.4"/><path d="M8 1.600v2M8 12.400v2M1.600 8h2M12.400 8h2M3.500 3.500l1.400 1.400M11.100 11.100l1.400 1.400M3.500 12.500l1.400-1.400M11.100 4.900l1.400-1.400"/></svg></button>
   <button class="rb" id="home" title="Menu"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 4.500h10M3 8h10M3 11.500h10"/></svg></button>
 </div>
@@ -225,13 +226,14 @@ const U={
  sentry:{name:'Sentry gun',cat:'turret',cost:120,hp:180,range:7,dmg:12,cd:.25,mode:'first',stage:3,desc:'Tough automatic turret that never overheats. Average at everything.'},
  autocannon:{name:'Autocannon',cat:'turret',cost:250,hp:220,range:9,dmg:95,cd:.8,mode:'strong',pierce:1,stage:4,desc:'Punches through armor with a small blast. Wasted on single walkers.'},
  mortar:{name:'Mortar pit',cat:'heavy',cost:150,hp:60,range:16,minR:4,dmg:75,splash:2.2,cd:3.5,mode:'cluster',stage:2,desc:'Lobs shells onto the thickest part of the horde. Cannot hit anything close.'},
- mlrs:{name:'MLRS',cat:'heavy',cost:600,hp:110,range:34,minR:8,dmg:60,splash:2,cd:28,mode:'cluster',stage:5,desc:'Rocket salvo that saturates a huge area. 28 second reload, useless up close.'},
+ mlrs:{name:'MLRS',cat:'heavy',cost:600,hp:110,range:34,minR:8,dmg:60,splash:2,cd:28,mode:'cluster',stage:2,desc:'Rocket salvo that saturates a huge area. 28 second reload, useless up close.'},
  helipad:{name:'Helipad',cat:'air',cost:400,hp:160,stage:4,dmg:9,desc:'Launches a gunship that roams the map hunting the thickest part of the horde, then returns to refuel.'},
+ drone:{name:'Drone bay',cat:'air',cost:180,hp:90,stage:2,dmg:40,desc:'Launches a quadcopter that dives on packed crowds and drops grenades, then flies home to recharge.'},
  sandbag:{name:'Sandbags',cat:'barrier',cost:10,hp:160,stage:1,paint:1,desc:'Cheap wall. Stops a trickle, but a packed crowd piles up and climbs over. Drag to paint a line.'},
  wire:{name:'Razor wire',cat:'barrier',cost:15,hp:60,stage:1,paint:1,soft:1,desc:'Slows zombies crossing it by more than half. Wears out with use.'},
  mine:{name:'Mine',cat:'barrier',cost:20,hp:1,stage:1,paint:1,soft:1,desc:'One-shot blast when a zombie steps on it.'}
 };
-const BUILD_ORDER=['rifle','mg','marksman','flame','sentry','autocannon','mortar','mlrs','helipad','sandbag','wire','mine'];
+const BUILD_ORDER=['rifle','mg','marksman','flame','sentry','autocannon','mortar','mlrs','helipad','drone','sandbag','wire','mine'];
 const P={
  barrage:{name:'Naval barrage',cost:40,lvl:1,aim:1,desc:'Ships offshore shell a tall strip of the map. Click where it should land.',icon:'<circle cx="10" cy="10" r="5.500"/><path d="M10 1.500v5M10 13.500v5M1.500 10h5M13.500 10h5"/>'},
  supply:{name:'Supply drop',cost:30,lvl:2,desc:'Emergency $150, right now.',icon:'<rect x="3.500" y="5.500" width="13" height="11" rx="1.500"/><path d="M3.500 10h13M10 5.500v11"/>'},
@@ -246,19 +248,25 @@ const Z={
  boss:{hp:7000,sp:.55,dmg:160,armor:6,bounty:200,size:18}
 };
 const STAGES=[
- {name:'Landing beach',budget:550,sandDepth:11,landing:[8,36],
+ {name:'Landing beach',story:'Santa Monica, CA. The dead are wading ashore. Hold the beach while the evac buses load.',budget:550,sandDepth:11,landing:[8,36],
   open:[[9,22,19,22,17],[19,22,33,20,13.5],[33,20,47,24,11],[47,24,62,21,9.5],[62,21,80,22,8.5]],block:[[36,20,2.6],[55,24,1.9],[46,30,1.5]]},
- {name:'Dune gaps',budget:600,sandDepth:99,landing:[8,37],
+ {name:'Dune gaps',story:'Oxnard dunes. The convoy is regrouping. Keep the gaps shut until it rolls.',budget:600,sandDepth:99,landing:[8,37],
   open:[[9,22,18,22,14],[18,14,34,10,5],[34,10,46,14,4.5],[46,14,50,30,4.5],[50,30,64,34,4.5],[64,34,80,26,4.5]],block:[[26,12,1.6]]},
- {name:'Split road',budget:850,sandDepth:9,landing:[4,41],
+ {name:'Split road',story:'Highway 101 splits in two. Survivors are on both roads. Cover them both.',budget:850,sandDepth:9,landing:[4,41],
   open:[[9,22,17,22,16],[17,9,58,9,3.6],[17,35,58,35,3.6],[58,9,68,22,3.6],[58,35,68,22,3.6],[68,22,80,22,5]],block:[]},
- {name:'River bridge',budget:1250,sandDepth:9,landing:[8,37],
+ {name:'River bridge',story:'Sacramento River. The last bridges out of the coast. Do not let them cross.',budget:1250,sandDepth:9,landing:[8,37],
   open:[[9,22,20,22,15],[20,22,44,22,10],[50,22,80,22,8]],block:[],river:[44,49],bridges:[[42,17,51,17,1.7],[42,30,51,30,1.15]]},
- {name:'Final line',budget:1500,sandDepth:8,landing:[3,42],
-  open:[[9,22,11,22,17],[17,7,54,13,3.2],[17,22,54,22,3.2],[17,37,54,31,3.2],[58,22,80,22,11]],block:[[64,22,3],[70,14,2],[70,30,2]]}
+ {name:'Sierra pass',story:'Sierra Nevada. Hold the pass and the convoy clears California.',budget:1500,sandDepth:8,landing:[3,42],
+  open:[[9,22,11,22,17],[17,7,54,13,3.2],[17,22,54,22,3.2],[17,37,54,31,3.2],[58,22,80,22,11]],block:[[64,22,3],[70,14,2],[70,30,2]]},
+ {name:'Mojave crossing',story:'Nevada desert. The convoy is low on fuel and the horde followed us east. Hold the open sand.',budget:1700,sandDepth:99,landing:[6,38],
+  open:[[9,22,20,22,15],[20,22,36,14,7],[36,14,52,28,6],[52,28,66,18,6],[66,18,80,22,7]],block:[[44,21,2.2],[28,20,1.6]]},
+ {name:'Mississippi crossing',story:'St. Louis. Thousands of refugees are crossing the Mississippi. Hold both bridges until they are over.',budget:2000,sandDepth:9,landing:[6,38],
+  open:[[9,22,20,22,15],[20,22,44,22,10],[46,22,80,22,8]],block:[[62,22,2.5]],river:[40,45],bridges:[[38,14,47,14,1.6],[38,30,47,30,1.6]]},
+ {name:'New York',story:'Holland Tunnel, NY. The safe zone gates are open for the last convoy. Every street has to hold.',budget:2400,sandDepth:8,landing:[4,40],
+  open:[[9,22,15,22,16],[14,8,60,8,3],[14,22,60,22,3],[14,36,60,36,3],[60,8,70,22,3],[60,36,70,22,3],[60,22,80,22,6]],block:[]}
 ];
 function makeWaves(s){
- const count=[3,3,4,4,5][s-1],out=[];
+ const count=[3,3,4,4,5,5,5,6][s-1]||5,out=[];
  for(let w=1;w<=count;w++){
   let k=s*0.95+w*0.55; if(w===count)k*=1.2;
   const g=[{type:'walker',n:Math.round(54*k),start:0,dur:24}];
@@ -266,7 +274,7 @@ function makeWaves(s){
   if(s>=3)g.push({type:'bloater',n:Math.round(1.5*k),start:8,dur:14});
   if(s>=4)g.push({type:'brute',n:Math.round(.7*k),start:10,dur:12});
   if(s===3&&w===count)g.push({type:'brute',n:1,start:14,dur:1});
-  if(s===5&&w===count)g.push({type:'boss',n:1,start:16,dur:1});
+  if((s===5||s===8)&&w===count)g.push({type:'boss',n:1,start:16,dur:1});
   out.push(g);
  }
  return out;
@@ -278,12 +286,12 @@ const G={phase:'menu',stage:0,theme:'night',decals:[],speed:1,paused:false,cash:
 let terr=new Uint8Array(N),walk=new Uint8Array(N),dist=new Float32Array(N),baseDist=new Float32Array(N),nextC=new Int16Array(N),
     counts=new Uint8Array(N),structAt=new Array(N).fill(null),flowVer=0,flowDirty=false,pathCache=null,stageSeed=3,bbox={y0:0,y1:CH};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-let save={stars:[0,0,0,0,0],theme:'night',xp:0,name:'',bright:50,blood:true,fog:true};
-try{const s=JSON.parse(localStorage.getItem('zfront.v3')||'null');if(s&&Array.isArray(s.stars)){save.stars=s.stars.slice(0,5);while(save.stars.length<5)save.stars.push(0);if(THEMES[s.theme])save.theme=s.theme;if(typeof s.xp==='number'&&s.xp>=0)save.xp=s.xp;if(typeof s.name==='string')save.name=s.name.slice(0,16);if(typeof s.bright==='number')save.bright=clamp(s.bright,0,100);if(s.blood===false)save.blood=false;if(s.fog===false)save.fog=false;}}catch(e){}
+let save={stars:STAGES.map(()=>0),theme:'night',xp:0,name:'',bright:50,blood:true,fog:true};
+try{const s=JSON.parse(localStorage.getItem('zfront.v3')||'null');if(s&&Array.isArray(s.stars)){save.stars=s.stars.slice(0,STAGES.length);while(save.stars.length<STAGES.length)save.stars.push(0);if(THEMES[s.theme])save.theme=s.theme;if(typeof s.xp==='number'&&s.xp>=0)save.xp=s.xp;if(typeof s.name==='string')save.name=s.name.slice(0,16);if(typeof s.bright==='number')save.bright=clamp(s.bright,0,100);if(s.blood===false)save.blood=false;if(s.fog===false)save.fog=false;if(s.admin===true)save.admin=true;}}catch(e){}
 function persist(){try{localStorage.setItem('zfront.v3',JSON.stringify(save));}catch(e){}}
 G.theme=save.theme;
 const XP_T=[0,150,400,800,1400,2200,3200,4500,6000];
-function level(){let l=0;for(const t of XP_T)if(save.xp>=t)l++;return l;}
+function level(){if(save.admin)return XP_T.length;let l=0;for(const t of XP_T)if(save.xp>=t)l++;return l;}
 function xpFrac(){const l=level();if(l>=XP_T.length)return 1;return (save.xp-XP_T[l-1])/(XP_T[l]-XP_T[l-1]);}
 function gainXP(n,store){
  const before=level();save.xp+=n;const after=level();
@@ -367,7 +375,7 @@ function resetRun(n){
  Object.assign(G,{stage:n,cash:st.budget,lives:10,meter:0,wave:0,waves:makeWaves(n+1),waveT:0,spawned:[],zombies:[],structs:[],shells:[],fires:[],fx:[],helis:[],rallyT:0,kills:0,minBase:1e9,select:null,build:null,aim:null,paused:false,startedOnce:false,speed:1,decals:[]});
 }
 function startStage(n){
- seed=n*7919+11;G.stage=n;genStage(n);resetRun(n);G.phase='build';
+ seed=n*7919+11;G.stage=n;genStage(n);resetRun(n);G.phase='build';if(save.admin)G.cash=99999;G.fx.push({k:'txt',x:40,y:(bbox.y0+bbox.y1)/2,t:0,d:3.5,s:'Stage '+(n+1)+': '+STAGES[n].name});
  $('overlay').hidden=true;buildBar();setTip();updateHud(true);
 }
 function startWave(){
@@ -392,20 +400,20 @@ function heldPct(){if(G.minBase>1e8)return 100;return Math.round(clamp(G.minBase
 /* ============ building ============ */
 function canBuild(cx,cy){if(cx<0||cy<0||cx>=CW-2||cy>=CH)return false;const i=idx(cx,cy),t=terr[i];return walk[i]&&t!==T_SEA&&!structAt[i];}
 function place(type,cx,cy){
- const def=U[type];if(!def||def.stage>G.stage+1)return false;
+ const def=U[type];if(!def||(!save.admin&&def.stage>G.stage+1))return false;
  if(G.phase!=='build'&&G.phase!=='wave')return false;
  if(!canBuild(cx,cy)||G.cash<def.cost)return false;
  G.cash-=def.cost;
  const s={type,def,cx,cy,x:cx+.5,y:cy+.5,hp:def.hp,maxHp:def.hp,tier:1,cd:.3+rnd()*.3,aim:0,spent:def.cost,heat:0,cool:0,dead:false,flash:0,pop:1};
  G.structs.push(s);structAt[idx(cx,cy)]=s;
- if(type==='helipad')G.helis.push({pad:s,x:s.x,y:s.y,state:'pad',fuel:0,refuel:2,tx:s.x,ty:s.y,ang:0,cd:0,retarget:0,dir:0});
+ if(type==='helipad'||type==='drone')G.helis.push({kind:type,pad:s,x:s.x,y:s.y,state:'pad',fuel:0,refuel:2,tx:s.x,ty:s.y,ang:0,cd:0,retarget:0,dir:0});
  flowDirty=true;G.hintDone=true;return true;
 }
 function upgradeCost(s){return s.tier>=3||s.def.cat==='barrier'?0:Math.round(s.def.cost*.6*s.tier);}
 function upgrade(s){const c=upgradeCost(s);if(!c||G.cash<c)return false;G.cash-=c;s.spent+=c;s.tier++;s.maxHp=Math.round(s.maxHp*1.3);s.hp=s.maxHp;s.pop=1;return true;}
 function sellValue(s){return Math.round(s.spent*(G.startedOnce?.6:1)*(s.hp/s.maxHp));}
 function sell(s){if(s.dead)return;G.cash+=sellValue(s);removeStruct(s);}
-function removeStruct(s){s.dead=true;structAt[idx(s.cx,s.cy)]=null;flowDirty=true;if(s.type==='helipad')G.helis=G.helis.filter(h=>h.pad!==s);if(G.select===s)G.select=null;}
+function removeStruct(s){s.dead=true;structAt[idx(s.cx,s.cy)]=null;flowDirty=true;if(s.type==='helipad'||s.type==='drone')G.helis=G.helis.filter(h=>h.pad!==s);if(G.select===s)G.select=null;}
 const dmgMul=s=>1+.4*(s.tier-1), rangeOf=s=>(s.def.range||0)*(1+.1*(s.tier-1));
 
 /* ============ combat ============ */
@@ -464,6 +472,7 @@ function usePower(id,x,y){
 /* ============ simulation tick ============ */
 function tick(dt){
  G.time+=dt;
+ if(save.admin){G.meter=100;if(G.cash<99999)G.cash=99999;}
  const wave=G.phase==='wave';
  if(wave){
   G.waveT+=dt;const groups=G.waves[G.wave];
@@ -523,9 +532,10 @@ function tick(dt){
    h.fuel-=dt;h.retarget-=dt;
    if(h.retarget<=0){h.retarget=1.2;let best=null,bv=-1;for(const z of zs){if(z.dead)continue;const v=density(z)+(G.refBase-z.d)*.05;if(v>bv){bv=v;best=z;}}if(best){h.tx=best.x;h.ty=best.y;}}
    if(h.fuel<=0||!zs.length)h.state='back';
-   moveTo(h,h.tx+Math.cos(h.ang)*2.6,h.ty+Math.sin(h.ang)*2.6,7.5*dt);
+   {const orb=h.kind==='drone'?.8:2.6;moveTo(h,h.tx+Math.cos(h.ang)*orb,h.ty+Math.sin(h.ang)*orb,(h.kind==='drone'?9:7.5)*dt);}
    h.cd-=dt*rate;
-   if(h.cd<=0){const z=pick(h.x,h.y,5.2,0,'first');if(z){hit(z,U.helipad.dmg*(1+.4*(tier-1)),true);h.cd=.09;h.dir=Math.atan2(z.y-h.y,z.x-h.x);if(G.fx.length<400)G.fx.push({k:'tr',x1:h.x,y1:h.y,x2:z.x,y2:z.y,t:0,d:.05,w:1.2});}else h.cd=.1;}
+   if(h.kind==='drone'){if(h.cd<=0){const z=pick(h.x,h.y,1.8,0,'cluster');if(z){splash(z.x,z.y,1.6,U.drone.dmg*(1+.4*(tier-1)));h.cd=1.3;}else h.cd=.15;}}
+   else if(h.cd<=0){const z=pick(h.x,h.y,5.2,0,'first');if(z){hit(z,U.helipad.dmg*(1+.4*(tier-1)),true);h.cd=.09;h.dir=Math.atan2(z.y-h.y,z.x-h.x);if(G.fx.length<400)G.fx.push({k:'tr',x1:h.x,y1:h.y,x2:z.x,y2:z.y,t:0,d:.05,w:1.2});}else h.cd=.1;}
   }else{if(moveTo(h,pad.x,pad.y,8*dt)){h.state='pad';h.refuel=9-tier;}}
  }
  for(const sh of G.shells){sh.t+=dt;if(sh.t>=sh.d){sh.done=true;splash(sh.x,sh.y,sh.r,sh.dmg);}}
@@ -642,6 +652,7 @@ function drawUnit(c,s,th,ghost){
   case'autocannon':rrect(c,x-9.5,y-9.5,19,19,5);c.fillStyle=th.base;c.fill();c.lineWidth=2;c.strokeStyle=th.baseEdge;c.stroke();barrel(c,th,x,y,a,2,17-k,3.6,-3.200);barrel(c,th,x,y,a,2,17-k,3.6,3.2);disc(c,x,y,6.5,body,th.bodyEdge);break;
   case'mortar':disc(c,x,y,8.5,heavy,th.heavyEdge);disc(c,x,y,4,'#3a3f47','#22262c',1.6);break;
   case'mlrs':c.save();c.translate(x,y);c.rotate(a);rrect(c,-10,-7.5,20,15,3.5);c.fillStyle=heavy;c.fill();c.lineWidth=2;c.strokeStyle=th.heavyEdge;c.stroke();c.fillStyle='#3a3f47';for(let i=0;i<3;i++)for(let j=0;j<2;j++){c.beginPath();c.arc(-1+i*4,-3+j*6,1.5,0,6.283);c.fill();}c.restore();break;
+  case'drone':rrect(c,x-8,y-8,16,16,3);c.fillStyle=th.base;c.fill();c.lineWidth=2;c.strokeStyle=th.baseEdge;c.stroke();c.strokeStyle=th.heavy;c.lineWidth=1.6;c.beginPath();c.moveTo(x-4,y-4);c.lineTo(x+4,y+4);c.moveTo(x+4,y-4);c.lineTo(x-4,y+4);c.stroke();break;
   case'helipad':disc(c,x,y,9.5,th.base,th.baseEdge);c.strokeStyle='#fff';c.lineWidth=1.8;c.lineCap='round';c.beginPath();c.moveTo(x-3,y-3.800);c.lineTo(x-3,y+3.8);c.moveTo(x+3,y-3.800);c.lineTo(x+3,y+3.8);c.moveTo(x-3,y);c.lineTo(x+3,y);c.stroke();break;
  }
  if(sc!==1)c.restore();
@@ -729,6 +740,7 @@ function draw(){
  ctx.globalAlpha=1;
  for(const h of G.helis){
   const x=h.x*CS,y=h.y*CS,air=h.state!=='pad';
+  if(h.kind==='drone'){if(air){ctx.beginPath();ctx.ellipse(x+6,y+10,7,4,0,0,6.283);ctx.fillStyle=th.shadow;ctx.fill();}ctx.save();ctx.translate(x,y);ctx.rotate((h.dir||0)+.785);ctx.strokeStyle=th.bodyEdge;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(7,0);ctx.moveTo(0,-7);ctx.lineTo(0,7);ctx.stroke();for(const [rx,ry] of [[7,0],[-7,0],[0,7],[0,-7]]){ctx.beginPath();ctx.arc(rx,ry,3.6,0,6.283);ctx.fillStyle=air?'rgba(255,255,255,.35)':th.barrel;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=th.barrelEdge;ctx.stroke();}ctx.restore();disc(ctx,x,y,3.4,th.heavy,th.heavyEdge,1.4);continue;}
   if(air){ctx.beginPath();ctx.ellipse(x+9,y+14,11,6,0,0,6.283);ctx.fillStyle=th.shadow;ctx.fill();}
   ctx.save();ctx.translate(x,y);ctx.rotate(h.dir||0);rrect(ctx,-17,-1.6,12,3.2,1.5);ctx.fillStyle=th.body;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=th.bodyEdge;ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,9.5,5.5,0,0,6.283);ctx.fillStyle=th.body;ctx.fill();ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.ellipse(4,0,3.2,2.8,0,0,6.283);ctx.fillStyle='#E9F7FF';ctx.fill();ctx.restore();
   const a=air?G.time*26:.6;ctx.strokeStyle=air?'rgba(255,255,255,.75)':th.barrelEdge;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*14,y+Math.sin(a)*14);ctx.lineTo(x-Math.cos(a)*14,y-Math.sin(a)*14);ctx.moveTo(x+Math.cos(a+1.57)*14,y+Math.sin(a+1.57)*14);ctx.lineTo(x-Math.cos(a+1.57)*14,y-Math.sin(a+1.57)*14);ctx.stroke();
@@ -770,6 +782,7 @@ function drawIcon(g,type,th){
    g.save();g.translate(0,-3);g.rotate(-.3);R(-13,-7,25,13,3,th.heavy,th.heavyEdge);g.fillStyle=dark;for(let i=0;i<4;i++)for(let j=0;j<2;j++){g.beginPath();g.arc(-8.500+i*5.6,-3+j*5.6,1.9,0,6.283);g.fill();}g.restore();break;
   case'helipad':R(-16,-1.900,12,3.8,1.6,th.body,th.bodyEdge,1.8);R(-17,-5,3,10,1.2,th.body,th.bodyEdge,1.6);g.beginPath();g.ellipse(2,0,10,6.5,0,0,6.283);F(th.body,th.bodyEdge);g.beginPath();g.ellipse(7,0,3.4,3.2,0,0,6.283);g.fillStyle='#BFE9FF';g.fill();
    Ln([-9,-12,13,12],dark,3.6);Ln([-9,12,13,-12],dark,3.6);Ln([-9,-12,13,12],'#fff',1.6);Ln([-9,12,13,-12],'#fff',1.6);D(2,0,2,dark,dark,1);break;
+  case'drone':Ln([-10,-10,10,10],th.bodyEdge,3.4);Ln([-10,10,10,-10],th.bodyEdge,3.4);for(const [x,y] of [[-10,-10],[10,-10],[-10,10],[10,10]])D(x,y,5.5,'rgba(255,255,255,.25)',th.barrelEdge,1.6);D(0,0,5,th.heavy,th.heavyEdge);break;
   case'sandbag':for(const [x,y] of [[-14,3],[.5,3],[-6.800,-7]]){R(x,y,13.5,9,4,th.bag,th.bagEdge);Ln([x+3.500,y+4.500,x+10,y+4.500],th.bagEdge,1.3);}break;
   case'wire':R(-15.500,-6,3.4,19,1.2,th.bag,th.bagEdge,1.6);R(12,-6,3.4,19,1.2,th.bag,th.bagEdge,1.6);for(let i=0;i<4;i++){g.beginPath();g.arc(-9.300+i*6.2,2,6,0,6.283);g.lineWidth=3.6;g.strokeStyle='#1d2228';g.stroke();g.lineWidth=1.8;g.strokeStyle=th.wire;g.stroke();}
    for(const x of [-12,-3,3,12]){Ln([x-1.500,-5.500,x+1.500,-2.500],th.wire,1.4);Ln([x+1.500,-5.500,x-1.500,-2.500],th.wire,1.4);}break;
@@ -783,7 +796,7 @@ function iconFor(type){
 function buildBar(){
  const b=$('slots');b.innerHTML='';let lastCat='',n=0;
  for(const id of BUILD_ORDER){
-  const d=U[id];if(d.stage>G.stage+1)continue;
+  const d=U[id];if(!save.admin&&d.stage>G.stage+1)continue;
   if(lastCat&&d.cat!==lastCat&&(d.cat==='barrier'||lastCat==='troop')){const s=document.createElement('div');s.className='gap';b.appendChild(s);}lastCat=d.cat;
   const el=document.createElement('button');el.className='slot';el.dataset.id=id;el.setAttribute('aria-pressed','false');el.setAttribute('aria-label',d.name+', $'+d.cost);
   n++;const key=n<=9?n:n===10?0:'';el.dataset.key=key;
@@ -893,20 +906,22 @@ function showSettings(from){
  '<div class="set"><div>Visual style</div><div class="seg">'+THEME_ORDER.map(t=>'<button data-theme="'+t+'" aria-pressed="'+(G.theme===t)+'">'+THEMES[t].name+'</button>').join('')+'</div></div>'+
  '<div class="set"><div>Blood stains</div>'+tog('sBlood',save.blood)+'</div>'+
  '<div class="set"><div>Sea fog</div>'+tog('sFog',save.fog)+'</div>'+
+ '<div class="set"><div>Admin mode<small>Every unit, powerup and stage, unlimited cash</small></div>'+tog('sAdmin',!!save.admin)+'</div>'+
  '<div class="set"><div>Progress<small>Level '+level()+', '+save.stars.reduce((a,b)=>a+b,0)+' stars</small></div><div class="seg" id="sResetBox"><button id="sReset">Reset</button></div></div>'+
  '</div><div class="rowc"><button class="big" id="sBack">'+(from==='game'?'Back to game':'Back')+'</button></div>'+CONTACT;
  $('overlay').hidden=false;wireCard();
  $('sBright').oninput=e=>{save.bright=+e.target.value;};$('sBright').onchange=persist;
  for(const [id,key] of [['sBlood','blood'],['sFog','fog']])$(id).onclick=e=>{save[key]=!save[key];e.currentTarget.setAttribute('aria-checked',save[key]);persist();};
+ $('sAdmin').onclick=e=>{save.admin=!save.admin;e.currentTarget.setAttribute('aria-checked',save.admin);persist();if(save.admin&&G.phase!=='menu')G.cash=99999;buildBar();};
  $('sReset').onclick=()=>{$('sResetBox').innerHTML='<button id="sYes">Yes, reset</button><button id="sNo">Keep</button>';
-  $('sYes').onclick=()=>{save.xp=0;save.stars=[0,0,0,0,0];persist();buildBar();showSettings(from);};$('sNo').onclick=()=>showSettings(from);};
+  $('sYes').onclick=()=>{save.xp=0;save.stars=STAGES.map(()=>0);persist();buildBar();showSettings(from);};$('sNo').onclick=()=>showSettings(from);};
  $('sBack').onclick=()=>{if(settingsFrom==='game'){G.paused=false;$('overlay').hidden=true;updateHud(true);}else showMenu();};
 }
 function showResult(won,held,stars){
  const last=G.stage===STAGES.length-1;
- $('card').innerHTML='<h2>'+(won?'Beach held!':'The line broke')+'</h2>'+(won?'<div class="stars">'+starStr(stars)+'</div>':'')+
+ $('card').innerHTML='<h2>'+(won?(last?'Made it to New York':'Line held!'):'The line broke')+'</h2>'+(won?'<div class="stars">'+starStr(stars)+'</div>':'')+
  '<div class="stats"><div class="pill">Ground held '+held+'%</div><div class="pill">Kills '+G.kills+'</div></div>'+
- '<p>'+(won?'Three stars need zero breaches and at least 40% of the ground held.':'Ten zombies got through. Walls only stop a trickle: a packed crowd climbs over, so thin them out before they pile up.')+'</p>'+
+ '<p>'+(won?(last?'The convoy is through the gates. Everyone you kept moving from the California coast is safe.':'Next: '+STAGES[G.stage+1].story):'Ten zombies got through. Walls only stop a trickle: a packed crowd climbs over, so thin them out before they pile up.')+'</p>'+
  '<div class="rowc">'+(won&&!last?'<button class="big" data-stage="'+(G.stage+1)+'">Next stage</button>':'<button class="big" data-stage="'+G.stage+'">'+(won?'Play again':'Try again')+'</button>')+'</div>'+
  '<div class="rowc">'+(won&&!last?'<button class="sub" data-stage="'+G.stage+'">Replay</button>':'')+'<button class="sub" id="toMenu">Menu</button></div>';
  $('overlay').hidden=false;wireCard();$('toMenu').onclick=showMenu;updateHud(true);setTip();
@@ -932,15 +947,53 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){G.build=null;G.aim=null;G.select=null;setTip();updateHud(true);}
  else if(e.key===' '){e.preventDefault();startWave();}
  else if(e.key==='p'||e.key==='P'){G.paused=!G.paused;}
+ else if(e.key==='c'||e.key==='C'){cycleCam();}
  else if((e.key==='u'||e.key==='U')&&G.select){upgrade(G.select);}
  else if((e.key==='x'||e.key==='X')&&G.select){sell(G.select);}
  else if(/^[0-9]$/.test(e.key)){const el=document.querySelector('.slot[data-key="'+e.key+'"]');if(el)el.click();}
 });
 $('go').onclick=()=>{if(G.phase==='build')startWave();else if(G.phase==='wave'){G.speed=G.speed===1?2:G.speed===2?3:1;}updateHud(true);};
 $('pause').onclick=()=>{G.paused=!G.paused;};
+$('cam').onclick=()=>cycleCam();
 $('home').onclick=showMenu;
 $('gear').onclick=()=>showSettings('game');
 window.addEventListener('resize',layout);
+
+/* ============ follow cam (bodycam POV) ============ */
+const CAM_MODES=['off','drone','missile'];let camMode='off',camLock=null,camCv=document.createElement('canvas'),camZ=1,camX=0,camY=0;
+function cycleCam(){camMode=CAM_MODES[(CAM_MODES.indexOf(camMode)+1)%CAM_MODES.length];camLock=null;}
+function shellPos(s){const p=clamp(s.t/s.d,0,1);return{x:s.sx+(s.x-s.sx)*p,y:s.sy+(s.y-s.sy)*p,h:Math.sin(p*Math.PI)};}
+function camTarget(){
+ if(camMode==='drone'){
+  if(!(camLock&&G.helis.includes(camLock)&&camLock.state!=='pad'))camLock=G.helis.find(h=>h.kind==='drone'&&h.state!=='pad')||G.helis.find(h=>h.state!=='pad')||null;
+  return camLock?{x:camLock.x,y:camLock.y,a:camLock.dir||0,label:camLock.kind==='drone'?'DRONE':'GUNSHIP'}:null;}
+ if(camMode==='missile'){
+  if(!(camLock&&G.shells.includes(camLock)))camLock=G.shells.find(s=>s.rocket&&s.t>=0)||G.shells.find(s=>s.t>=0)||null;
+  if(!camLock)return null;const p=shellPos(camLock);return{x:p.x,y:p.y,a:Math.atan2(camLock.y-camLock.sy,camLock.x-camLock.sx),label:camLock.rocket?'MLRS ROCKET':'SHELL',h:p.h};}
+ return null;
+}
+function camPost(){
+ if(camMode==='off'||(G.phase!=='build'&&G.phase!=='wave')){camZ=1;return;}
+ const t=camTarget(),W=cv.width,H=cv.height,d=view.dpr;
+ const wantZ=t?(t.h!==undefined?3.4-1.2*t.h:3):1;camZ+=(wantZ-camZ)*.12;
+ if(t){const sx=(view.ox+t.x*CS*view.s)*d,sy=(view.oy+t.y*CS*view.s)*d;if(camZ<1.05){camX=sx;camY=sy;}camX+=(sx-camX)*.25;camY+=(sy-camY)*.25;}
+ if(camCv.width!==W||camCv.height!==H){camCv.width=W;camCv.height=H;}
+ const c2=camCv.getContext('2d');c2.setTransform(1,0,0,1,0,0);c2.drawImage(cv,0,0);
+ ctx.setTransform(1,0,0,1,0,0);
+ const sw=W/camZ,sh=H/camZ,sx0=clamp(camX-sw/2,0,W-sw),sy0=clamp(camY-sh/2,0,H-sh);
+ ctx.filter='contrast(1.25) saturate(.55) brightness(1.05)';ctx.drawImage(camCv,sx0,sy0,sw,sh,0,0,W,H);ctx.filter='none';
+ ctx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3*d)ctx.fillRect(0,y,W,d);
+ const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.65);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.75)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ const cx=W/2,cy=H/2,r=26*d;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.moveTo(cx-r*2,cy);ctx.lineTo(cx-r*.6,cy);ctx.moveTo(cx+r*.6,cy);ctx.lineTo(cx+r*2,cy);ctx.moveTo(cx,cy-r*2);ctx.lineTo(cx,cy-r*.6);ctx.moveTo(cx,cy+r*.6);ctx.lineTo(cx,cy+r*2);ctx.stroke();
+ const m=40*d,L=30*d;ctx.beginPath();for(const [x,y,qx,qy] of [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]]){ctx.moveTo(x,y+qy*L);ctx.lineTo(x,y);ctx.lineTo(x+qx*L,y);}ctx.stroke();
+ ctx.font=(14*d)+'px Consolas,"Courier New",monospace';ctx.textBaseline='top';ctx.textAlign='left';
+ if((G.time*2|0)&1){ctx.fillStyle='#ff3b30';ctx.beginPath();ctx.arc(m+8*d,m+20*d,5*d,0,6.283);ctx.fill();}
+ ctx.fillStyle='#fff';ctx.fillText('REC  CAM-'+(t?t.label:'NO SIGNAL'),m+20*d,m+13*d);
+ ctx.textAlign='right';ctx.fillText(new Date().toTimeString().slice(0,8)+'  ZOOM '+camZ.toFixed(1)+'x',W-m-6*d,m+13*d);
+ ctx.textBaseline='bottom';ctx.fillText('C: switch cam / off',W-m-6*d,H-m-10*d);
+ if(t){ctx.textAlign='left';ctx.fillText('HDG '+String(Math.round((t.a*180/Math.PI+450)%360)).padStart(3,'0')+'  GRID '+(t.x|0)+'-'+(t.y|0)+(t.h!==undefined?'  ALT '+Math.round(t.h*300)+'m':''),m+6*d,H-m-10*d);}
+ else{ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(22*d)+'px Consolas,monospace';ctx.fillText(camMode==='drone'?'WAITING FOR DRONE LAUNCH':'WAITING FOR LAUNCH',cx,cy+60*d);}
+}
 
 /* ============ main loop ============ */
 let last=0,acc=0,frame=0;
@@ -949,7 +1002,7 @@ function loop(t){
  if(G.phase==='menu')G.time+=dt;
  if(!G.paused&&(G.phase==='build'||G.phase==='wave')){acc+=dt*G.speed;let n=0;while(acc>=TICK&&n<8){tick(TICK);acc-=TICK;n++;if(G.phase!=='build'&&G.phase!=='wave')break;}if(n===8)acc=0;}
  if((frame++&3)===0){if(window.innerWidth!==view.w||window.innerHeight!==view.h)layout();updateHud();}
- unitPanel();draw();requestAnimationFrame(loop);
+ unitPanel();draw();camPost();requestAnimationFrame(loop);
 }
 if(save.name)showMenu();else showLogin('in');requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{});
